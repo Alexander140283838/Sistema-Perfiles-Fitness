@@ -1,15 +1,18 @@
-import mongoose, { Schema, models } from "mongoose";
+import mongoose from "mongoose";
 
-const ListaSchema = new Schema(
-  {
-    usuario: { type: String, required: true },
-    nombre: { type: String, required: true },
-    descripcion: { type: String, default: "" },
-    canciones: { type: Array, default: [] }
-  },
-  { timestamps: true }
-);
+const CancionSchema = new mongoose.Schema({
+  nombre: { type: String, required: true },
+  artista: { type: String, required: true },
+  spotify_id: { type: String, required: true },
+  image: String,
+  bpm: Number,
+  duracion_ms: Number,
+});
 
-const Lista = models.Lista || mongoose.model("Lista", ListaSchema);
+const ListaSchema = new mongoose.Schema({
+  nombre: String,
+  descripcion: String,
+  canciones: [CancionSchema],
+});
 
-export default Lista;
+export default mongoose.models.Lista || mongoose.model("Lista", ListaSchema);

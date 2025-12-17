@@ -1,29 +1,29 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
 import Lista from "@/models/Lista";
+import connectDB from "@/lib/mongodb";
 
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
-  try {
-    await connectDB();
+  await connectDB();
 
-    const lista = await Lista.findById(params.id);
+  
+  const { id } = await context.params;
 
-    if (!lista) {
-      return NextResponse.json(
-        { error: "Lista no encontrada" },
-        { status: 404 }
-      );
-    }
+  const lista: any = await Lista.findById(id).lean();
 
-    return NextResponse.json(lista);
-  } catch (error) {
-    console.error("Error GET lista:", error);
+  if (!lista) {
     return NextResponse.json(
-      { error: "Error obteniendo la lista" },
-      { status: 500 }
+      { error: "Lista no encontrada" },
+      { status: 404 }
     );
   }
+
+  
+  if (!Array.isArray(lista.canciones)) {
+    lista.canciones = [];
+  }
+
+  return NextResponse.json(lista);
 }

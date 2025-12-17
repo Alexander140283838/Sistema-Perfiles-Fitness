@@ -5,93 +5,112 @@ import { useRouter } from "next/navigation";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState(""); // Mensaje de error
-  const [success, setSuccess] = useState(""); // Mensaje de éxito
+  const [form, setForm] = useState({
+    nombre: "",
+    apellidos: "",
+    correo: "",
+    password: "",
+  });
+
+  const [error, setError] = useState("");
+  const [ok, setOk] = useState("");
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleRegister = async () => {
     setError("");
-    setSuccess("");
+    setOk("");
 
-    if (!username || !password) {
-      setError("Por favor completa todos los campos");
+    if (!form.nombre || !form.apellidos || !form.correo || !form.password) {
+      setError("Completa todos los campos");
       return;
     }
 
+    let res;
     try {
-      const res = await fetch("/api/register", {
+      res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(form),
       });
+    } catch (err) {
+      setError("No se pudo conectar con el servidor");
+      return;
+    }
 
-      const data = await res.json();
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      setError("Error inesperado del servidor");
+      return;
+    }
 
-      if (!res.ok) {
-        setError(data.error || "Error al registrar el usuario");
+    // ⚠️ Si el correo YA está registrado
+    if (!res.ok) {
+      if (data?.error === "El correo ya está registrado") {
+        setError("El correo ya está registrado. Redirigiendo al inicio de sesión...");
+        setTimeout(() => router.replace("/login"), 1500);
         return;
       }
 
-      setSuccess("Cuenta creada correctamente ✅");
-      setTimeout(() => router.push("/login"), 1500); // Redirige al login
-    } catch (err) {
-      console.error(err);
-      setError("Error de conexión con el servidor");
+      setError(data?.error || "Error desconocido");
+      return;
     }
+
+    // 🟢 Registro exitoso
+    setOk("Cuenta creada correctamente ✔ Redirigiendo...");
+    setTimeout(() => router.replace("/login"), 1500);
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-purple-700 via-purple-900 to-pink-700">
-      <div className="bg-gray-900 p-10 rounded-3xl shadow-2xl w-96">
+    <div className="flex items-center justify-center min-h-screen bg-[#101820]">
+      <div className="bg-gray-900 p-10 w-96 rounded-3xl shadow-xl">
+
         <h1 className="text-3xl font-bold text-center text-green-400 mb-6">
-          Crear Cuenta
+          Crear cuenta
         </h1>
-        <p className="text-center text-gray-300 mb-8">
-          Regístrate para comenzar con tu sistema de perfiles fitness
-        </p>
 
         <input
-          type="text"
-          placeholder="Usuario"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          className="w-full mb-4 p-3 rounded-xl bg-gray-800 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400"
-          autoComplete="off"
+          name="nombre"
+          placeholder="Nombre"
+          className="w-full p-3 mb-3 rounded-xl bg-gray-800 text-white"
+          onChange={handleChange}
         />
+
         <input
+          name="apellidos"
+          placeholder="Apellidos"
+          className="w-full p-3 mb-3 rounded-xl bg-gray-800 text-white"
+          onChange={handleChange}
+        />
+
+        <input
+          name="correo"
+          placeholder="Correo"
+          className="w-full p-3 mb-3 rounded-xl bg-gray-800 text-white"
+          onChange={handleChange}
+        />
+
+        <input
+          name="password"
           type="password"
           placeholder="Contraseña"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full mb-2 p-3 rounded-xl bg-gray-800 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400"
-          autoComplete="new-password"
+          className="w-full p-3 mb-3 rounded-xl bg-gray-800 text-white"
+          onChange={handleChange}
         />
 
-        {/* Mensajes de estado */}
-        {error && (
-          <p className="text-red-500 text-sm mb-4 text-center">{error}</p>
-        )}
-        {success && (
-          <p className="text-green-400 text-sm mb-4 text-center">{success}</p>
-        )}
+        {error && <p className="text-red-400 text-center">{error}</p>}
+        {ok && <p className="text-green-400 text-center">{ok}</p>}
 
         <button
           onClick={handleRegister}
-          className="w-full bg-green-400 text-black font-bold py-3 rounded-xl hover:bg-green-500 transition-colors"
+          className="w-full bg-green-500 text-black font-bold py-3 rounded-xl mt-4 hover:bg-green-600"
         >
-          Crear cuenta
+          Registrarme
         </button>
 
-        <p className="text-center text-gray-400 mt-6 text-sm">
-          ¿Ya tienes cuenta?{" "}
-          <span
-            className="text-green-400 cursor-pointer"
-            onClick={() => router.push("/login")}
-          >
-            Inicia sesión
-          </span>
-        </p>
       </div>
     </div>
   );

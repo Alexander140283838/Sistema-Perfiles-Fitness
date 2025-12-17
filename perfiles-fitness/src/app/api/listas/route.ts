@@ -1,29 +1,21 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
 import Lista from "@/models/Lista";
+import connectDB from "@/lib/mongodb";
 
 export async function GET(req: Request) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const usuario = searchParams.get("usuario");
+  await connectDB();
 
-    if (!usuario) {
-      return NextResponse.json(
-        { error: "Usuario no enviado" },
-        { status: 400 }
-      );
-    }
+  const { searchParams } = new URL(req.url);
+  const usuario = searchParams.get("usuario");
 
-    await connectDB();
-
-    const listas = await Lista.find({ usuario });
-
-    return NextResponse.json(listas);
-  } catch (error) {
-    console.error("❌ Error en GET /api/listas:", error);
+  if (!usuario) {
     return NextResponse.json(
-      { error: "Error al obtener listas" },
-      { status: 500 }
+      { error: "El parámetro usuario es requerido" },
+      { status: 400 }
     );
   }
+
+  const listas = await Lista.find({ usuario });
+
+  return NextResponse.json(listas);
 }

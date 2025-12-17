@@ -1,43 +1,33 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
 import Lista from "@/models/Lista";
+import connectDB from "@/lib/mongodb";
 
-export async function DELETE(
+export async function POST(
   req: Request,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
-  try {
-    await connectDB();
-    const { trackId } = await req.json();
+  await connectDB();
 
-    if (!trackId) {
-      return NextResponse.json(
-        { error: "Falta trackId" },
-        { status: 400 }
-      );
-    }
+  const { id } = await context.params;
 
-    const lista = await Lista.findById(params.id);
-    if (!lista) {
-      return NextResponse.json(
-        { error: "Lista no encontrada" },
-        { status: 404 }
-      );
-    }
+  const body: any = await req.json();
+  const { spotify_id } = body;
 
-    // FILTRA LAS CANCIONES QUITANDO LA QUE COINCIDE
-    lista.canciones = lista.canciones.filter(
-      (c: any) => c.id !== trackId
-    );
+  const lista: any = await Lista.findById(id);
 
-    await lista.save();
-
-    return NextResponse.json({ ok: true });
-  } catch (error) {
-    console.error("❌ Error eliminando canción:", error);
+  if (!lista) {
     return NextResponse.json(
-      { error: "Error en servidor" },
-      { status: 500 }
+      { error: "Lista no encontrada" },
+      { status: 404 }
     );
   }
+
+ 
+  lista.canciones = (lista.canciones || []).filter(
+    (c: any) => c.spotify_id !== spotify_id
+  );
+
+  await lista.save();
+
+  return NextResponse.json({ mensaje: "Canción eliminada", lista });
 }

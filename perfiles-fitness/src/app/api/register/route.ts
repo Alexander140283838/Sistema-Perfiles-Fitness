@@ -1,43 +1,56 @@
-import { NextResponse } from "next/server";
-import clientPromise from "../../../lib/mongodb";
+// src/app/api/register/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import connectDB from "@/lib/mongodb";
+import Usuario from "@/models/usuario";
 import bcrypt from "bcryptjs";
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const { username, password } = await req.json();
+    await connectDB();
 
-    if (!username || !password) {
+    const { nombre, apellidos, correo, password } = await req.json();
+
+    if (!nombre || !apellidos || !correo || !password) {
       return NextResponse.json(
-        { error: "Por favor completa todos los campos" },
+        { error: "Faltan datos" },
         { status: 400 }
       );
     }
 
-    const client = await clientPromise;
-    const db = client.db("perfiles_fitness");
-    const users = db.collection("usuarios");
+    const existe = await Usuario.findOne({ correo: correo.toLowerCase().trim() });
 
-    const existingUser = await users.findOne({
-      username: username.toLowerCase().trim(),
-    });
-    if (existingUser) {
+    if (existe) {
       return NextResponse.json(
-        { error: "El usuario ya existe" },
+        { error: "El correo ya está registrado" },
         { status: 409 }
       );
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashed = await bcrypt.hash(password, 10);
 
-    // 🔥 Guarda con los nombres correctos
-    await users.insertOne({
-      username: username.toLowerCase().trim(),
-      password: hashedPassword,
+    const nuevo = await Usuario.create({
+      nombre,
+      apellidos,
+      correo: correo.toLowerCase().trim(),
+      password: hashed,
+
+      
+      telefono: "",
+      cp: "",
+      imagen: "",
+      rol: "usuario",
     });
 
-    return NextResponse.json({ message: "Usuario registrado exitosamente ✅" });
+    return NextResponse.json(
+      { mensaje: "Usuario creado correctamente", usuario: nuevo._id },
+      { status: 201 }
+    );
+
   } catch (error) {
-    console.error("❌ Error en /api/register:", error);
-    return NextResponse.json({ error: "Error en el servidor" }, { status: 500 });
+    console.error("❌ ERROR REGISTER:", error);
+    return NextResponse.json(
+      { error: "Error interno del servidor" },
+      { status: 500 }
+    );
   }
 }
